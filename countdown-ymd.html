@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700|Montserrat:900">
+  <title>Countdown</title>
+  <style>
+    body {
+      background-color: white;
+      margin: 0;
+    }
+    #title {
+      text-align: center;
+      font-family: 'Lato', sans-serif;
+      color: #183059;
+      font-weight: 700;
+      margin: 12px 0 4px;
+    }
+    #timer {
+      text-align: center;
+      text-transform: uppercase;
+      font-family: 'Lato', sans-serif;
+      font-size: .7em;
+      letter-spacing: 5px;
+    }
+    /* 원본의 HOURS 칸 서식: 연회색 바탕 + 남색 글자 */
+    .box {
+      display: inline-block;
+      padding: 20px;
+      width: 100px;
+      margin: 4px;
+      border-radius: 5px;
+      background: #eeeeee;
+      color: #183059;
+    }
+    .numbers {
+      font-family: 'Montserrat', sans-serif;
+      color: #183059;
+      font-size: 4em;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="title"></div>
+  <div id="timer">
+    <div class="box"><div id="years" class="numbers"></div>years</div>
+    <div class="box"><div id="months" class="numbers"></div>months</div>
+    <div class="box"><div id="days" class="numbers"></div>days</div>
+  </div>
+
+<script>
+  // 주소 뒤에 ?date=2027-03-02&title=제목 형태로 목표 날짜와 제목을 지정
+  const params = new URLSearchParams(location.search);
+  const dateText = params.get('date') || '2027-01-01';
+  const [ty, tm, td] = dateText.split('-').map(Number);
+  document.getElementById('title').textContent = params.get('title') || '';
+
+  function daysInMonth(year, monthIndex) {
+    return new Date(year, monthIndex + 1, 0).getDate();
+  }
+
+  function update() {
+    const now = new Date();
+    let y = ty - now.getFullYear();
+    let m = (tm - 1) - now.getMonth();
+    let d = td - now.getDate();
+
+    if (d < 0) {            // 일이 모자라면 한 달을 빌려 옴
+      m -= 1;
+      const prevMonth = (tm - 2 + 12) % 12;
+      const prevYear = tm === 1 ? ty - 1 : ty;
+      d += daysInMonth(prevYear, prevMonth);
+    }
+    if (m < 0) {            // 월이 모자라면 1년을 빌려 옴
+      y -= 1;
+      m += 12;
+    }
+    if (y < 0) { y = 0; m = 0; d = 0; }   // 날짜가 지나면 0으로 표시
+
+    document.getElementById('years').textContent = y;
+    document.getElementById('months').textContent = m;
+    document.getElementById('days').textContent = d;
+  }
+
+  update();
+  setInterval(update, 60 * 1000);   // 1분마다 갱신
+</script>
+</body>
+</html>

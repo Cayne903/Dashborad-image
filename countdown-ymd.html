@@ -9,83 +9,128 @@
     body {
       background-color: white;
       margin: 0;
+      padding: 8px;
     }
     #title {
       text-align: center;
       font-family: 'Lato', sans-serif;
       color: #183059;
       font-weight: 700;
-      margin: 12px 0 4px;
+      margin: 4px 0 8px;
     }
+    /* 사각형을 격자(grid)로 배치: 기본 2열 → 4칸이면 2×2 */
     #timer {
-      text-align: center;
-      text-transform: uppercase;
-      font-family: 'Lato', sans-serif;
-      font-size: .7em;
-      letter-spacing: 5px;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), 96px);
+      gap: 6px;
+      justify-content: center;
     }
-    /* 원본의 HOURS 칸 서식: 연회색 바탕 + 남색 글자 */
     .box {
-      display: inline-block;
-      padding: 20px;
-      width: 100px;
-      margin: 4px;
-      border-radius: 5px;
       background: #eeeeee;
-      color: #183059;
+      border-radius: 4px;
+      padding: 14px 0 12px;
+      text-align: center;
     }
     .numbers {
       font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
       color: #183059;
-      font-size: 4em;
-      text-align: center;
+      font-size: 28px;
+      line-height: 1;
+    }
+    .label {
+      font-family: 'Lato', sans-serif;
+      color: #183059;
+      font-size: 8px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: 8px;
+      opacity: .8;
     }
   </style>
 </head>
 <body>
   <div id="title"></div>
-  <div id="timer">
-    <div class="box"><div id="years" class="numbers"></div>years</div>
-    <div class="box"><div id="months" class="numbers"></div>months</div>
-    <div class="box"><div id="days" class="numbers"></div>days</div>
-  </div>
+  <div id="timer"></div>
 
 <script>
-  // 주소 뒤에 ?date=2027-03-02&title=제목 형태로 목표 날짜와 제목을 지정
+  // 주소 뒤 설정값
+  //   date  : 목표 날짜 (예: 2027-03-02)
+  //   title : 위에 표시할 제목 (생략 가능)
+  //   units : 보여 줄 칸 (y=년, mo=월, d=일, h=시, mi=분, s=초, 쉼표로 구분)
+  //           생략하면 d,h,mi,s (일·시·분·초 4칸)
+  //   cols  : 한 줄에 놓을 칸 수 (생략하면 2 → 2×2 배치)
   const params = new URLSearchParams(location.search);
-  const dateText = params.get('date') || '2027-01-01';
-  const [ty, tm, td] = dateText.split('-').map(Number);
-  document.getElementById('title').textContent = params.get('title') || '';
+  const [ty, tm, td] = (params.get('date') || '2027-01-01').split('-').map(Number);
+  const target = new Date(ty, tm - 1, td, 0, 0, 0);
+  const titleText = params.get('title') || '';
+  const titleEl = document.getElementById('title');
+  if (titleText) titleEl.textContent = titleText; else titleEl.style.display = 'none';
 
-  function daysInMonth(year, monthIndex) {
-    return new Date(year, monthIndex + 1, 0).getDate();
+  const ALL = [
+    { key: 'y',  label: 'years' },
+    { key: 'mo', label: 'months' },
+    { key: 'd',  label: 'days',    ms: 86400000 },
+    { key: 'h',  label: 'hours',   ms: 3600000 },
+    { key: 'mi', label: 'minutes', ms: 60000 },
+    { key: 's',  label: 'seconds', ms: 1000 },
+  ];
+  const wanted = (params.get('units') || 'd,h,mi,s').split(',').map(u => u.trim());
+  const units = ALL.filter(u => wanted.includes(u.key));
+
+  // 사각형 칸 만들기
+  const timer = document.getElementById('timer');
+  timer.style.setProperty('--cols', params.get('cols') || 2);
+  for (const u of units) {
+    const box = document.createElement('div');
+    box.className = 'box';
+    box.innerHTML = `<div id="n-${u.key}" class="numbers"></div><div class="label">${u.label}</div>`;
+    timer.appendChild(box);
+  }
+
+  // 날짜에 k개월을 더함 (말일 넘침 방지: 1월 31일 + 1개월 = 2월 28일)
+  function addMonths(date, k) {
+    const y = date.getFullYear(), m = date.getMonth() + k;
+    const last = new Date(y, m + 1, 0).getDate();
+    const r = new Date(date);
+    r.setFullYear(y, m, Math.min(date.getDate(), last));
+    return r;
   }
 
   function update() {
     const now = new Date();
-    let y = ty - now.getFullYear();
-    let m = (tm - 1) - now.getMonth();
-    let d = td - now.getDate();
+    const values = {};
+    const useY = wanted.includes('y'), useMo = wanted.includes('mo');
 
-    if (d < 0) {            // 일이 모자라면 한 달을 빌려 옴
-      m -= 1;
-      const prevMonth = (tm - 2 + 12) % 12;
-      const prevYear = tm === 1 ? ty - 1 : ty;
-      d += daysInMonth(prevYear, prevMonth);
+    if (now >= target) {                       // 날짜가 지나면 전부 0
+      units.forEach(u => values[u.key] = 0);
+    } else {
+      let base = now;
+      if (useY || useMo) {
+        // 목표를 넘지 않는 최대 개월 수 구하기
+        let months = (target.getFullYear() - now.getFullYear()) * 12
+                   + (target.getMonth() - now.getMonth());
+        while (months > 0 && addMonths(now, months) > target) months--;
+        if (useY) values.y = Math.floor(months / 12);
+        if (useMo) values.mo = useY ? months % 12 : months;
+        else months = values.y * 12;           // 월 칸이 없으면 남은 달은 일로 넘김
+        base = addMonths(now, months);
+      }
+      // 남은 시간을 일·시·분·초로 나누기 (큰 단위부터)
+      let rest = target - base;
+      for (const u of units) {
+        if (!u.ms) continue;
+        values[u.key] = Math.floor(rest / u.ms);
+        rest -= values[u.key] * u.ms;
+      }
     }
-    if (m < 0) {            // 월이 모자라면 1년을 빌려 옴
-      y -= 1;
-      m += 12;
+    for (const u of units) {
+      document.getElementById('n-' + u.key).textContent = values[u.key];
     }
-    if (y < 0) { y = 0; m = 0; d = 0; }   // 날짜가 지나면 0으로 표시
-
-    document.getElementById('years').textContent = y;
-    document.getElementById('months').textContent = m;
-    document.getElementById('days').textContent = d;
   }
 
   update();
-  setInterval(update, 60 * 1000);   // 1분마다 갱신
+  setInterval(update, 1000);   // 1초마다 갱신
 </script>
 </body>
 </html>

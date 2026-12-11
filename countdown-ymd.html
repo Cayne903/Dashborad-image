@@ -18,33 +18,38 @@
       font-weight: 700;
       margin: 4px 0 8px;
     }
+    /* 사각형 크기를 노션 칸(임베드) 너비에 비례하게: 1vw = 칸 너비의 1%
+       예시 사진처럼 사각형 하나가 칸 너비의 약 26%가 되도록 함 */
+    :root {
+      --box: min(26vw, calc(92vw / var(--cols)));
+    }
     /* 사각형을 격자(grid)로 배치: 기본 2열 → 4칸이면 2×2 */
     #timer {
       display: grid;
-      grid-template-columns: repeat(var(--cols), 96px);
-      gap: 6px;
+      grid-template-columns: repeat(var(--cols), var(--box));
+      gap: calc(var(--box) * 0.06);
       justify-content: center;
     }
     .box {
       background: #eeeeee;
       border-radius: 4px;
-      padding: 14px 0 12px;
+      padding: calc(var(--box) * 0.15) 0 calc(var(--box) * 0.13);
       text-align: center;
     }
     .numbers {
       font-family: 'Montserrat', sans-serif;
       font-weight: 900;
       color: #183059;
-      font-size: 28px;
+      font-size: calc(var(--box) * 0.33);
       line-height: 1;
     }
     .label {
       font-family: 'Lato', sans-serif;
       color: #183059;
-      font-size: 8px;
-      letter-spacing: 3px;
+      font-size: calc(var(--box) * 0.085);
+      letter-spacing: calc(var(--box) * 0.03);
       text-transform: uppercase;
-      margin-top: 8px;
+      margin-top: calc(var(--box) * 0.08);
       opacity: .8;
     }
   </style>
@@ -80,7 +85,7 @@
 
   // 사각형 칸 만들기
   const timer = document.getElementById('timer');
-  timer.style.setProperty('--cols', params.get('cols') || 2);
+  document.documentElement.style.setProperty('--cols', params.get('cols') || 2);
   for (const u of units) {
     const box = document.createElement('div');
     box.className = 'box';

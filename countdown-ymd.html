@@ -6,10 +6,18 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700|Montserrat:900">
   <title>Countdown</title>
   <style>
-    body {
-      background-color: white;
+    /* 노션 임베드 상자를 꽉 채우고, 가운데 정렬 (스크롤·빈 여백 없음) */
+    html, body {
+      height: 100%;
       margin: 0;
-      padding: 8px;
+      overflow: hidden;
+      background-color: white;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
     }
     #title {
       text-align: center;
@@ -18,23 +26,31 @@
       font-weight: 700;
       margin: 4px 0 8px;
     }
-    /* 사각형 크기를 노션 칸(임베드) 너비에 비례하게: 1vw = 칸 너비의 1%
-       예시 사진처럼 사각형 하나가 칸 너비의 약 26%가 되도록 함 */
+    /* 사각형 크기 = 임베드 상자의 너비와 높이 중 더 빡빡한 쪽에 맞춤
+       → 노션에서 임베드 크기를 바꾸면 사각형이 그 상자를 꽉 채우도록 커지고 작아짐
+       사각형 비율은 예시 사진처럼 가로:세로 = 100:77 */
     :root {
-      --box: min(26vw, calc(92vw / var(--cols)));
+      --ratio: 0.77;
+      --gap: 1.5vmin;
+      --box: min(
+        calc((98vw - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+        calc((98vh - (var(--rows) - 1) * var(--gap)) / var(--rows) / var(--ratio))
+      );
     }
     /* 사각형을 격자(grid)로 배치: 기본 2열 → 4칸이면 2×2 */
     #timer {
       display: grid;
       grid-template-columns: repeat(var(--cols), var(--box));
-      gap: calc(var(--box) * 0.06);
-      justify-content: center;
+      grid-auto-rows: calc(var(--box) * var(--ratio));
+      gap: var(--gap);
     }
     .box {
       background: #eeeeee;
       border-radius: 4px;
-      padding: calc(var(--box) * 0.15) 0 calc(var(--box) * 0.13);
-      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
     }
     .numbers {
       font-family: 'Montserrat', sans-serif;
@@ -85,7 +101,9 @@
 
   // 사각형 칸 만들기
   const timer = document.getElementById('timer');
-  document.documentElement.style.setProperty('--cols', params.get('cols') || 2);
+  const cols = Number(params.get('cols') || 2);
+  document.documentElement.style.setProperty('--cols', cols);
+  document.documentElement.style.setProperty('--rows', Math.ceil(units.length / cols));
   for (const u of units) {
     const box = document.createElement('div');
     box.className = 'box';
